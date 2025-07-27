@@ -63,35 +63,33 @@ export function SurfaceSifter() {
     setIsLoading(false);
   }
   
-  const renderAnalysis = (title: string, analysis: SecurityFinding[]) => (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          {analysis.length > 0 ? (
-            analysis.map((finding, index) => (
-              <div key={index} className={cn("flex items-start gap-4 rounded-lg border p-4", analysisColors[finding.level])}>
-                <div className="flex-shrink-0 mt-0.5">
-                  {analysisIcons[finding.level]}
+  const renderAnalysis = (title: string, analysis: SecurityFinding[]) => {
+    if (analysis.length === 0) return null;
+    
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {analysis.map((finding, index) => (
+                <div key={index} className={cn("flex items-start gap-4 rounded-lg border p-4", analysisColors[finding.level])}>
+                  <div className="flex-shrink-0 mt-0.5">
+                    {analysisIcons[finding.level]}
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold capitalize text-foreground">{finding.message}</p>
+                    {finding.details && <p className="text-sm text-muted-foreground mt-1 font-mono break-all">{finding.details}</p>}
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="font-semibold capitalize text-foreground">{finding.message}</p>
-                  {finding.details && <p className="text-sm text-muted-foreground mt-1 font-mono">{finding.details}</p>}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="flex items-center gap-4 rounded-lg border p-4 border-muted/30 bg-muted/10">
-              <Info className="h-5 w-5 text-muted-foreground" />
-              <p className="text-muted-foreground">No specific headers found for this category.</p>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
+              ))
+            }
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -149,6 +147,7 @@ export function SurfaceSifter() {
         <div className="space-y-6">
           {renderAnalysis("Content Security Policy (CSP)", result.analysis.filter(a => a.category === 'CSP'))}
           {renderAnalysis("CORS & Fetch Metadata", result.analysis.filter(a => a.category === 'CORS'))}
+          {renderAnalysis("Subresource Integrity (SRI)", result.analysis.filter(a => a.category === 'SRI'))}
           {renderAnalysis("General Security Headers", result.analysis.filter(a => a.category === 'General'))}
           
           <Card>

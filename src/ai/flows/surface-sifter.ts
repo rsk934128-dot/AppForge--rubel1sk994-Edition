@@ -19,7 +19,7 @@ export type SurfaceSifterInput = z.infer<typeof SurfaceSifterInputSchema>;
 
 const SecurityFindingSchema = z.object({
   level: z.enum(['info', 'warning', 'critical', 'good']).describe('The severity level of the finding.'),
-  category: z.enum(['CSP', 'CORS', 'General']).describe('The category of the security header.'),
+  category: z.enum(['CSP', 'CORS', 'General', 'SRI']).describe('The category of the security header.'),
   message: z.string().describe('A description of the security finding.'),
   details: z.string().optional().describe('The raw value of the header or policy.'),
 });
@@ -43,11 +43,13 @@ const surfaceSifterFlow = ai.defineFlow(
   },
   async (input) => {
     let response;
+    let body;
     try {
       response = await fetch(input.url, {
         method: 'GET',
         redirect: 'follow',
       });
+      body = await response.text();
     } catch (e: any) {
         if (e.cause?.code === 'ENOTFOUND') {
             throw new Error(`Could not resolve host: ${input.url}. Please check the URL and try again.`);
@@ -121,6 +123,36 @@ const surfaceSifterFlow = ai.defineFlow(
         analysis.push({ level: 'good', category: 'General', message: "Permissions-Policy header is present, allowing fine-grained control over browser feature access.", details: `Permissions-Policy: ${headers['permissions-policy']}` });
     } else {
         analysis.push({ level: 'info', category: 'General', message: "The Permissions-Policy header is not set. This header can be used to restrict access to powerful browser features (e.g., camera, microphone)." });
+    }
+
+    // 4. Subresource Integrity (SRI)
+    const scriptRegex = /<script[^>]+src=["']([^"']+)["'][^>]*>/g;
+    const linkRegex = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["'][^>]*>/g;
+    let match;
+    let sriAssetsFound = 0;
+    
+    while ((match = scriptRegex.exec(body)) !== null) {
+      const fullTag = match[0];
+      const src = match[1];
+      if (!fullTag.includes('integrity=')) {
+        analysis.push({ level: 'warning', category: 'SRI', message: `Script loaded from ${new URL(src, input.url).hostname} is missing the 'integrity' attribute.`, details: `Tag: ${fullTag.substring(0, 100)}...` });
+      } else {
+        sriAssetsFound++;
+      }
+    }
+    
+    while ((match = linkRegex.exec(body)) !== null) {
+      const fullTag = match[0];
+      const href = match[1];
+      if (!fullTag.includes('integrity=')) {
+        analysis.push({ level: 'warning', category: 'SRI', message: `Stylesheet from ${new URL(href, input.url).hostname} is missing the 'integrity' attribute.`, details: `Tag: ${fullTag.substring(0, 100)}...` });
+      } else {
+        sriAssetsFound++;
+      }
+    }
+    
+    if (sriAssetsFound > 0) {
+        analysis.push({ level: 'good', category: 'SRI', message: `${sriAssetsFound} external assets are using Subresource Integrity.` });
     }
 
 
