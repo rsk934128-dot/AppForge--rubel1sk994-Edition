@@ -44,7 +44,7 @@ const menuItems = [
 ] as const;
 
 export default function Home() {
-  const [activeView, setActiveView] = useState<ActiveView>("jwt-debugger");
+  const [activeView, setActiveView] = useState<ActiveView>("api-tester");
 
   const renderContent = () => {
     switch (activeView) {
