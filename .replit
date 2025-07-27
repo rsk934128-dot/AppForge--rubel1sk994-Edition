@@ -1,0 +1,10 @@
+# https://docs.replit.com/programming-ide/configuring-repl
+run = "npm run dev"
+language = "nodejs"
+entrypoint = "src/app/page.tsx"
+
+[nix]
+channel = "stable-23_05"
+
+[env]
+PORT = "9002"
