@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['"Courier Prime"', 'monospace'],
+        headline: ['"Courier Prime"', 'monospace'],
         code: ['monospace'],
       },
       colors: {
