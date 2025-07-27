@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -24,7 +25,8 @@ import {
   Download,
   Settings,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  Shield,
 } from "lucide-react";
 import { AppManager } from "@/components/app-manager";
 import { ApiTester } from "@/components/api-tester";
@@ -32,19 +34,21 @@ import { JwtDebugger } from "@/components/jwt-debugger";
 import { LogsViewer } from "@/components/logs-viewer";
 import { UsageReport } from "@/components/usage-report";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SurfaceSifter } from "@/components/surface-sifter";
 
-type ActiveView = "app-manager" | "api-tester" | "jwt-debugger" | "logs" | "reports";
+type ActiveView = "app-manager" | "api-tester" | "jwt-debugger" | "surface-sifter" | "logs" | "reports";
 
 const menuItems = [
   { id: "app-manager", icon: Rocket, label: "Manage Apps" },
   { id: "api-tester", icon: Code, label: "API Tester" },
   { id: "jwt-debugger", icon: FileText, label: "JWT Debugger" },
+  { id: "surface-sifter", icon: Shield, label: "Surface Sifter" },
   { id: "logs", icon: Activity, label: "Real-time Logs" },
   { id: "reports", icon: Download, label: "Usage Reports" },
 ] as const;
 
 export default function Home() {
-  const [activeView, setActiveView] = useState<ActiveView>("api-tester");
+  const [activeView, setActiveView] = useState<ActiveView>("surface-sifter");
 
   const renderContent = () => {
     switch (activeView) {
@@ -54,6 +58,8 @@ export default function Home() {
         return <ApiTester />;
       case "jwt-debugger":
         return <JwtDebugger />;
+      case "surface-sifter":
+        return <SurfaceSifter />;
       case "logs":
         return <LogsViewer />;
       case "reports":
