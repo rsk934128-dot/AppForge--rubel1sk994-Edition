@@ -10,12 +10,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Terminal } from "lucide-react";
+import { Loader2, Terminal, Shield, ShieldAlert, ShieldCheck, Info } from "lucide-react";
 import type { JwtDebuggerOutput } from "@/ai/flows/jwt-debugger";
+import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   jwtToken: z.string().min(1, "JWT Token is required."),
 });
+
+type SecurityFinding = JwtDebuggerOutput["securityAnalysis"][0];
+
+const analysisIcons: Record<SecurityFinding["level"], React.ReactNode> = {
+  info: <Info className="h-5 w-5 text-blue-400" />,
+  warning: <ShieldAlert className="h-5 w-5 text-yellow-400" />,
+  critical: <Shield className="h-5 w-5 text-red-500" />,
+};
+
+const analysisColors: Record<SecurityFinding["level"], string> = {
+  info: "border-blue-400/30 bg-blue-900/10",
+  warning: "border-yellow-400/30 bg-yellow-900/10",
+  critical: "border-red-500/30 bg-red-900/10",
+}
 
 export function JwtDebugger() {
   const [result, setResult] = useState<JwtDebuggerOutput | null>(null);
@@ -50,7 +65,7 @@ export function JwtDebugger() {
         <CardHeader>
           <CardTitle>JWT Debugger & Decoder</CardTitle>
           <CardDescription>
-            Paste a JWT token below to decode and analyze its header and payload.
+            Paste a JWT token to decode it and get an instant security analysis.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -91,27 +106,63 @@ export function JwtDebugger() {
       )}
 
       {result && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Decoded Header</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="text-primary"/>
+                Security Analysis
+              </CardTitle>
+              <CardDescription>
+                Automated security checks based on the decoded token.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <pre className="p-4 bg-muted rounded-md text-sm overflow-x-auto font-code">
-                {JSON.stringify(result.header, null, 2)}
-              </pre>
+              {result.securityAnalysis.length > 0 ? (
+                <div className="space-y-3">
+                  {result.securityAnalysis.map((finding, index) => (
+                    <div key={index} className={cn("flex items-start gap-4 rounded-lg border p-4", analysisColors[finding.level])}>
+                      <div className="flex-shrink-0 mt-0.5">
+                        {analysisIcons[finding.level]}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold capitalize text-foreground">{finding.level}</p>
+                        <p className="text-muted-foreground">{finding.message}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex items-center gap-4 rounded-lg border border-green-400/30 bg-green-900/10 p-4">
+                    <ShieldCheck className="h-5 w-5 text-green-400" />
+                     <p className="text-muted-foreground">No common vulnerabilities detected.</p>
+                </div>
+              )}
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Decoded Payload</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <pre className="p-4 bg-muted rounded-md text-sm overflow-x-auto font-code">
-                {JSON.stringify(result.payload, null, 2)}
-              </pre>
-            </CardContent>
-          </Card>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Decoded Header</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <pre className="p-4 bg-muted rounded-md text-sm overflow-x-auto font-code">
+                  {JSON.stringify(result.header, null, 2)}
+                </pre>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Decoded Payload</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <pre className="p-4 bg-muted rounded-md text-sm overflow-x-auto font-code">
+                  {JSON.stringify(result.payload, null, 2)}
+                </pre>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
     </div>
