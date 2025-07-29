@@ -35,6 +35,8 @@ import { LogsViewer } from "@/components/logs-viewer";
 import { UsageReport } from "@/components/usage-report";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SurfaceSifter } from "@/components/surface-sifter";
+import { SettingsPage } from "@/components/settings-page";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type ActiveView = "app-manager" | "api-tester" | "jwt-debugger" | "surface-sifter" | "logs" | "reports";
 
@@ -98,31 +100,41 @@ export default function Home() {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-           <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="w-full justify-start gap-3 px-2">
-                  <Avatar className="size-8">
-                    <AvatarImage src="https://github.com/rubel1sk.png" alt="@rubel1sk994" />
-                    <AvatarFallback>R</AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col items-start">
-                    <span className="text-sm font-medium">rubel1sk994</span>
-                    <span className="text-xs text-muted-foreground">AppForge Warrior</span>
-                  </div>
-                  <ChevronDown className="ml-auto size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
-                <DropdownMenuItem>
-                  <Settings className="mr-2 size-4" />
-                  <span>Settings</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <LogOut className="mr-2 size-4" />
-                  <span>Log out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+           <Dialog>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="w-full justify-start gap-3 px-2">
+                    <Avatar className="size-8">
+                      <AvatarImage src="https://github.com/rubel1sk.png" alt="@rubel1sk994" />
+                      <AvatarFallback>R</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col items-start">
+                      <span className="text-sm font-medium">rubel1sk994</span>
+                      <span className="text-xs text-muted-foreground">AppForge Warrior</span>
+                    </div>
+                    <ChevronDown className="ml-auto size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
+                  <DialogTrigger asChild>
+                    <DropdownMenuItem>
+                      <Settings className="mr-2 size-4" />
+                      <span>Settings</span>
+                    </DropdownMenuItem>
+                  </DialogTrigger>
+                  <DropdownMenuItem>
+                    <LogOut className="mr-2 size-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Settings</DialogTitle>
+                </DialogHeader>
+                <SettingsPage />
+              </DialogContent>
+            </Dialog>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
@@ -131,10 +143,20 @@ export default function Home() {
               <SidebarTrigger className="md:hidden" />
               <h1 className="text-xl font-semibold font-headline">{getPageTitle()}</h1>
             </div>
-            <Button variant="outline" size="sm">
-              <Settings className="mr-2" />
-              Settings
-            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Settings className="mr-2" />
+                  Settings
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Settings</DialogTitle>
+                </DialogHeader>
+                <SettingsPage />
+              </DialogContent>
+            </Dialog>
         </header>
         <main className="p-4 md:p-6">
           {renderContent()}
