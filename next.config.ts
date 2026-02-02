@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
 
   },
   turbopack: {
-    projectRoot: '.',
+    root: '.',
   },
 };
 
