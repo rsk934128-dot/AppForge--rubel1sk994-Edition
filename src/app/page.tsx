@@ -26,6 +26,7 @@ import {
   LogOut,
   ChevronDown,
   Loader2,
+  Flag,
 } from "lucide-react";
 import { AppManager } from "@/components/app-manager";
 import { ApiTester } from "@/components/api-tester";
@@ -35,14 +36,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SettingsPage } from "@/components/settings-page";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useUser, useAuth } from "@/firebase";
+import { Roadmap } from "@/components/roadmap";
 
-type ActiveView = "app-manager" | "api-tester" | "logs" | "reports";
+type ActiveView = "app-manager" | "api-tester" | "logs" | "reports" | "roadmap";
 
 const menuItems = [
   { id: "app-manager", icon: Rocket, label: "Manage Apps" },
   { id: "api-tester", icon: Code, label: "API Tester" },
   { id: "logs", icon: Activity, label: "Real-time Logs" },
   { id: "reports", icon: Download, label: "Usage Reports" },
+  { id: "roadmap", icon: Flag, label: "Roadmap & Vision" },
 ] as const;
 
 export default function Home() {
@@ -74,6 +77,8 @@ export default function Home() {
         return <LogsViewer />;
       case "reports":
         return <UsageReport />;
+      case "roadmap":
+        return <Roadmap />;
       default:
         return <AppManager />;
     }
