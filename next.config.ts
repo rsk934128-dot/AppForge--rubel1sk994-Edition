@@ -22,9 +22,10 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    turbopack: {
-      projectRoot: '.',
-    },
+
+  },
+  turbopack: {
+    projectRoot: '.',
   },
 };
 
