@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    turbopack: {
+      projectRoot: '.',
+    },
+  },
 };
 
 export default nextConfig;
