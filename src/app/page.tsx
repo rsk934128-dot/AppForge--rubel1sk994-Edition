@@ -162,7 +162,7 @@ export default function Home() {
             </div>
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="hidden md:flex">
                   <Settings className="mr-2" />
                   Settings
                 </Button>
