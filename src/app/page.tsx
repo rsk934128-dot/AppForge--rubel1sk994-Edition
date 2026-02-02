@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -20,37 +20,47 @@ import { AppForgeLogo } from "@/components/icons";
 import {
   Rocket,
   Code,
-  FileText,
   Activity,
   Download,
   Settings,
   LogOut,
   ChevronDown,
-  Shield,
+  Loader2,
 } from "lucide-react";
 import { AppManager } from "@/components/app-manager";
 import { ApiTester } from "@/components/api-tester";
-import { JwtDebugger } from "@/components/jwt-debugger";
 import { LogsViewer } from "@/components/logs-viewer";
 import { UsageReport } from "@/components/usage-report";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { SurfaceSifter } from "@/components/surface-sifter";
 import { SettingsPage } from "@/components/settings-page";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useUser, useAuth } from "@/firebase";
 
-type ActiveView = "app-manager" | "api-tester" | "jwt-debugger" | "surface-sifter" | "logs" | "reports";
+type ActiveView = "app-manager" | "api-tester" | "logs" | "reports";
 
 const menuItems = [
   { id: "app-manager", icon: Rocket, label: "Manage Apps" },
   { id: "api-tester", icon: Code, label: "API Tester" },
-  { id: "jwt-debugger", icon: FileText, label: "JWT Debugger" },
-  { id: "surface-sifter", icon: Shield, label: "Surface Sifter" },
   { id: "logs", icon: Activity, label: "Real-time Logs" },
   { id: "reports", icon: Download, label: "Usage Reports" },
 ] as const;
 
 export default function Home() {
-  const [activeView, setActiveView] = useState<ActiveView>("surface-sifter");
+  const { user, loading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+  const [activeView, setActiveView] = useState<ActiveView>("app-manager");
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [user, loading, router]);
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
 
   const renderContent = () => {
     switch (activeView) {
@@ -58,10 +68,6 @@ export default function Home() {
         return <AppManager />;
       case "api-tester":
         return <ApiTester />;
-      case "jwt-debugger":
-        return <JwtDebugger />;
-      case "surface-sifter":
-        return <SurfaceSifter />;
       case "logs":
         return <LogsViewer />;
       case "reports":
@@ -72,7 +78,16 @@ export default function Home() {
   };
   
   const getPageTitle = () => {
-    return menuItems.find(item => item.id === activeView)?.label || "Dashboard";
+    const activeItem = menuItems.find(item => item.id === activeView);
+    return activeItem ? activeItem.label : "Dashboard";
+  }
+
+  if (loading || !user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background text-foreground">
+        <Loader2 className="animate-spin text-primary size-8" />
+      </div>
+    );
   }
 
   return (
@@ -83,7 +98,7 @@ export default function Home() {
             <AppForgeLogo className="size-8 text-primary" />
             <div className="flex flex-col">
               <span className="text-lg font-semibold tracking-tight font-headline">AppForge</span>
-              <span className="text-xs text-muted-foreground -mt-1">rubel1sk994 Edition</span>
+              <span className="text-xs text-muted-foreground">rubel1sk994 Edition</span>
             </div>
           </div>
         </SidebarHeader>
@@ -105,14 +120,14 @@ export default function Home() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="w-full justify-start gap-3 px-2">
                     <Avatar className="size-8">
-                      <AvatarImage src="https://github.com/rubel1sk.png" alt="@rubel1sk994" />
-                      <AvatarFallback>R</AvatarFallback>
+                      {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                      <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col items-start">
-                      <span className="text-sm font-medium">rubel1sk994</span>
-                      <span className="text-xs text-muted-foreground">AppForge Warrior</span>
+                    <div className="flex flex-col items-start overflow-hidden">
+                      <span className="text-sm font-medium truncate">{user.displayName || 'AppForge User'}</span>
+                      <span className="text-xs text-muted-foreground truncate">{user.email}</span>
                     </div>
-                    <ChevronDown className="ml-auto size-4" />
+                    <ChevronDown className="ml-auto size-4 shrink-0" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
@@ -122,7 +137,7 @@ export default function Home() {
                       <span>Settings</span>
                     </DropdownMenuItem>
                   </DialogTrigger>
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 size-4" />
                     <span>Log out</span>
                   </DropdownMenuItem>

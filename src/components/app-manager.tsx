@@ -1,32 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { useState, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { AlertCircle } from "lucide-react";
-
-const appSchema = z.object({
-  url: z.string().url("Please enter a valid URL."),
-});
+import { Label } from "@/components/ui/label";
 
 export function AppManager() {
   const [appUrl, setAppUrl] = useState("https://jwt.io/");
+  const [inputValue, setInputValue] = useState("https://jwt.io/");
+  const [error, setError] = useState("");
 
-  const form = useForm<z.infer<typeof appSchema>>({
-    resolver: zodResolver(appSchema),
-    defaultValues: {
-      url: "https://jwt.io/",
-    },
-  });
-
-  function onSubmit(values: z.infer<typeof appSchema>) {
-    setAppUrl(values.url);
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      new URL(inputValue);
+      setAppUrl(inputValue);
+      setError("");
+    } catch (_) {
+      setError("Please enter a valid URL.");
+    }
   }
+
 
   return (
     <div className="grid lg:grid-cols-3 gap-6 items-start">
@@ -39,24 +35,19 @@ export function AppManager() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="url"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>App URL</FormLabel>
-                      <FormControl>
-                        <Input placeholder="https://example.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+            <form onSubmit={handleSubmit} className="space-y-4">
+               <div className="space-y-2">
+                <Label htmlFor="url">App URL</Label>
+                <Input
+                  id="url"
+                  placeholder="https://example.com"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
                 />
-                <Button type="submit">Load Preview</Button>
-              </form>
-            </Form>
+                {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+              </div>
+              <Button type="submit">Load Preview</Button>
+            </form>
           </CardContent>
         </Card>
          <div className="bg-accent/20 border-l-4 border-accent/80 p-4 rounded-r-lg">

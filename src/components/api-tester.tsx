@@ -1,28 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2, Plus, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-
-const apiTesterSchema = z.object({
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
-  url: z.string().url("Please enter a valid URL."),
-  headers: z.array(z.object({
-    key: z.string(),
-    value: z.string(),
-  })).optional(),
-  body: z.string().optional(),
-});
 
 type ResponseData = {
   status: number;
@@ -31,43 +17,70 @@ type ResponseData = {
   body: any;
 };
 
+type Header = {
+    id: number;
+    key: string;
+    value: string;
+}
+
 export function ApiTester() {
   const [response, setResponse] = useState<ResponseData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const form = useForm<z.infer<typeof apiTesterSchema>>({
-    resolver: zodResolver(apiTesterSchema),
-    defaultValues: {
-      method: "GET",
-      url: "",
-      headers: [{ key: "", value: "" }],
-      body: "",
-    },
-  });
+  const [method, setMethod] = useState("GET");
+  const [url, setUrl] = useState("");
+  const [headers, setHeaders] = useState<Header[]>([{id: 1, key: "", value: "" }]);
+  const [body, setBody] = useState("");
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "headers",
-  });
+  const addHeader = () => {
+    setHeaders([...headers, { id: Date.now(), key: "", value: "" }]);
+  };
 
-  const onSubmit = async (values: z.infer<typeof apiTesterSchema>) => {
+  const removeHeader = (id: number) => {
+    setHeaders(headers.filter(h => h.id !== id));
+  };
+
+  const updateHeaderKey = (id: number, newKey: string) => {
+    setHeaders(headers.map(h => h.id === id ? { ...h, key: newKey } : h));
+  };
+  
+  const updateHeaderValue = (id: number, newValue: string) => {
+    setHeaders(headers.map(h => h.id === id ? { ...h, value: newValue } : h));
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setIsLoading(true);
     setResponse(null);
     setError(null);
 
+    if (!url) {
+        setError("URL is required.");
+        setIsLoading(false);
+        return;
+    }
+    
     try {
-      const headers = new Headers();
-      values.headers?.forEach(header => {
+        new URL(url);
+    } catch(e) {
+        setError("Please enter a valid URL.");
+        setIsLoading(false);
+        return;
+    }
+
+    try {
+      const requestHeaders = new Headers();
+      headers.forEach(header => {
         if (header.key) {
-          headers.append(header.key, header.value);
+          requestHeaders.append(header.key, header.value);
         }
       });
 
-      const res = await fetch(values.url, {
-        method: values.method,
-        headers,
-        body: values.method !== 'GET' ? values.body : undefined,
+      const res = await fetch(url, {
+        method,
+        headers: requestHeaders,
+        body: method !== 'GET' ? body : undefined,
       });
 
       const responseBody = await res.json().catch(() => res.text());
@@ -99,41 +112,22 @@ export function ApiTester() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex gap-2">
-                <FormField
-                  control={form.control}
-                  name="method"
-                  render={({ field }) => (
-                    <FormItem>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Method" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {["GET", "POST", "PUT", "PATCH", "DELETE"].map(method => (
-                            <SelectItem key={method} value={method}>{method}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="url"
-                  render={({ field }) => (
-                    <FormItem className="flex-1">
-                      <FormControl>
-                        <Input placeholder="https://api.example.com/data" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                 <Select onValueChange={setMethod} defaultValue={method}>
+                    <SelectTrigger className="w-[120px]">
+                      <SelectValue placeholder="Method" />
+                    </SelectTrigger>
+                  <SelectContent>
+                    {["GET", "POST", "PUT", "PATCH", "DELETE"].map(m => (
+                      <SelectItem key={m} value={m}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="flex-1 space-y-2">
+                    <Input placeholder="https://api.example.com/data" value={url} onChange={e => setUrl(e.target.value)} />
+                    {error && !response && <p className="text-sm font-medium text-destructive">{error}</p>}
+                </div>
               </div>
 
               <Tabs defaultValue="headers">
@@ -142,39 +136,21 @@ export function ApiTester() {
                   <TabsTrigger value="body">Body</TabsTrigger>
                 </TabsList>
                 <TabsContent value="headers" className="space-y-2 pt-2">
-                  {fields.map((field, index) => (
-                    <div key={field.id} className="flex gap-2 items-center">
-                      <FormField
-                        control={form.control}
-                        name={`headers.${index}.key`}
-                        render={({ field }) => (
-                           <Input placeholder="Key" {...field} className="font-code" />
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name={`headers.${index}.value`}
-                        render={({ field }) => (
-                           <Input placeholder="Value" {...field} className="font-code" />
-                        )}
-                      />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                  {headers.map((header) => (
+                    <div key={header.id} className="flex gap-2 items-center">
+                       <Input placeholder="Key" value={header.key} onChange={e => updateHeaderKey(header.id, e.target.value)} className="font-code" />
+                       <Input placeholder="Value" value={header.value} onChange={e => updateHeaderValue(header.id, e.target.value)} className="font-code" />
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeHeader(header.id)} disabled={headers.length <=1}>
                         <Trash2 className="size-4" />
                       </Button>
                     </div>
                   ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => append({ key: "", value: "" })}>
+                  <Button type="button" variant="outline" size="sm" onClick={addHeader}>
                     <Plus className="mr-2 size-4" /> Add Header
                   </Button>
                 </TabsContent>
                 <TabsContent value="body" className="pt-2">
-                   <FormField
-                    control={form.control}
-                    name="body"
-                    render={({ field }) => (
-                      <Textarea placeholder="Request body (e.g., JSON)" className="min-h-[150px] font-code" {...field} />
-                    )}
-                  />
+                   <Textarea placeholder="Request body (e.g., JSON)" className="min-h-[150px] font-code" value={body} onChange={e => setBody(e.target.value)} />
                 </TabsContent>
               </Tabs>
               
@@ -182,7 +158,6 @@ export function ApiTester() {
                 {isLoading ? <Loader2 className="animate-spin" /> : "Send Request"}
               </Button>
             </form>
-          </Form>
         </CardContent>
       </Card>
 
@@ -195,7 +170,7 @@ export function ApiTester() {
         </CardHeader>
         <CardContent className="space-y-4">
           {isLoading && <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin text-primary" /></div>}
-          {error && <div className="text-destructive font-mono text-sm p-4 bg-destructive/10 rounded-md">{error}</div>}
+          {error && !response && <div className="text-destructive font-mono text-sm p-4 bg-destructive/10 rounded-md">{error}</div>}
           {response && (
             <div>
               <div className="flex items-center gap-4 mb-4">
