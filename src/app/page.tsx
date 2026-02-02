@@ -58,8 +58,10 @@ export default function Home() {
   }, [user, loading, router]);
 
   const handleLogout = async () => {
-    await auth.signOut();
-    router.push('/login');
+    if (auth) {
+      await auth.signOut();
+      router.push('/login');
+    }
   };
 
   const renderContent = () => {
